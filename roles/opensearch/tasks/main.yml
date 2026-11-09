@@ -1,9 +1,15 @@
 ---
-- name: Install OpenSearch and Dashboards
-  ansible.builtin.import_tasks: install.yml
+- name: Install OpenSearch
+  ansible.builtin.import_tasks: install_opensearch.yml
 
-- name: Configure OpenSearch and Dashboards
-  ansible.builtin.import_tasks: configure.yml
+- name: Install OpenSearch Dashboards
+  ansible.builtin.import_tasks: install_dashboards.yml
+
+- name: Configure OpenSearch
+  ansible.builtin.import_tasks: configure_opensearch.yml
+
+- name: Configure OpenSearch Dashboards
+  ansible.builtin.import_tasks: configure_dashboards.yml
 
 - name: Configure systemd services
   ansible.builtin.import_tasks: service.yml

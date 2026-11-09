@@ -1,0 +1,9 @@
+---
+- name: Configure OpenSearch Dashboards
+  ansible.builtin.template:
+    src: opensearch_dashboards.yml.j2
+    dest: /etc/opensearch-dashboards/opensearch_dashboards.yml
+    owner: opensearch
+    group: opensearch
+    mode: "0640"
+  notify: restart opensearch-dashboards
