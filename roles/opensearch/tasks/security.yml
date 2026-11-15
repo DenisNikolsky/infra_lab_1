@@ -1,0 +1,120 @@
+# Создаем шаблон индекса для data stream "logs"
+- name: Create index template for logs data stream
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_index_template/logs-template"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body:
+      index_patterns: ["logs"]
+      data_stream: {}
+      template:
+        mappings:
+          properties:
+            "@timestamp": { type: "date" }
+            message: { type: "text" }
+  changed_when: false # Чтобы Molecule не ругался на идемпотентность
+
+# Создаем роли
+- name: Create writer role
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/roles/logs_writer"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body: "{{ lookup('template', 'security/role_writer.json.j2') | from_json }}"
+  changed_when: false
+
+- name: Create reader role
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/roles/logs_reader"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body: "{{ lookup('template', 'security/role_reader.json.j2') | from_json }}"
+  changed_when: false
+
+- name: Create cluster admin role
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/roles/cluster_admin"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body: "{{ lookup('template', 'security/role_admin.json.j2') | from_json }}"
+  changed_when: false
+
+# Создаем пользователей
+- name: Create writer user
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/internalusers/{{ logs_writer_user }}"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body:
+      password: "{{ logs_writer_password }}"
+      backend_roles: []
+  no_log: true # Чтобы пароли не светились в выводе ansible
+  changed_when: false
+
+- name: Create reader user
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/internalusers/{{ logs_reader_user }}"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body:
+      password: "{{ logs_reader_password }}"
+      backend_roles: []
+  no_log: true
+  changed_when: false
+
+- name: Create cluster admin user
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/internalusers/{{ cluster_admin_user }}"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body:
+      password: "{{ cluster_admin_password }}"
+      backend_roles: []
+  no_log: true
+  changed_when: false
+
+# привязка юзеров к ролям
+- name: Map users to roles
+  ansible.builtin.uri:
+    url: "{{ opensearch_url }}/_plugins/_security/api/rolesmapping/{{ item.role }}"
+    method: PUT
+    user: "{{ opensearch_admin_user }}"
+    password: "{{ opensearch_admin_password }}"
+    force_basic_auth: yes
+    validate_certs: no
+    body_format: json
+    body:
+      users: ["{{ item.user }}"]
+  loop:
+    - { role: "logs_writer", user: "{{ logs_writer_user }}" }
+    - { role: "logs_reader", user: "{{ logs_reader_user }}" }
+    - { role: "cluster_admin", user: "{{ cluster_admin_user }}" }
+  changed_when: false

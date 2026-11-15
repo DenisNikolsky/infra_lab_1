@@ -17,3 +17,18 @@ opensearch_security_disabled: true
 
 opensearch_wait_retries: 30
 opensearch_wait_delay: 5
+
+opensearch_url: "https://localhost:9200"
+# Админские данные для выполнения API запросов
+opensearch_admin_user: "admin"
+opensearch_admin_password: "{{ vault_opensearch_admin_password }}"
+
+# Пользователи и их пароли
+logs_writer_user: "logs_writer_user"
+logs_writer_password: "{{ vault_logs_writer_password }}"
+
+logs_reader_user: "logs_reader_user"
+logs_reader_password: "{{ vault_logs_reader_password }}"
+
+cluster_admin_user: "cluster_admin_user"
+cluster_admin_password: "{{ vault_cluster_admin_password }}"

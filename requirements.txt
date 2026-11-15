@@ -1,0 +1,7 @@
+ansible
+ansible-core
+molecule
+molecule-plugins[docker]
+docker
+jmespath
+passlib

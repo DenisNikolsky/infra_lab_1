@@ -16,3 +16,7 @@
 
 - name: Verify OpenSearch health
   ansible.builtin.import_tasks: verify.yml
+
+- name: Configure security (Roles, Users, Mappings)
+  ansible.builtin.import_tasks: security.yml
+  when: inventory_hostname is defined

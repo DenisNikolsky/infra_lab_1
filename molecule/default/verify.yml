@@ -1,0 +1,36 @@
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    # Проверка что сервис работает
+    - name: Get cluster health
+      uri:
+        url: "https://localhost:9200/_cluster/health"
+        user: "admin"
+        password: "admin"
+        force_basic_auth: yes
+        validate_certs: no
+      register: health
+      retries: 10
+      delay: 5
+      until: health.status == 200
+
+    # Writer
+    - name: Writer creates document
+      uri:
+        url: "https://localhost:9200/logs/_doc"
+        method: POST
+        user: "{{ logs_writer_user }}"
+        password: "{{ logs_writer_password }}"
+        force_basic_auth: yes
+        validate_certs: no
+        body_format: json
+        body:
+          "@timestamp": "2025-01-01T00:00:00Z"
+          message: "Test doc"
+      register: write_res
+
+    - name: Assert write successful
+      assert:
+        that:
+          - write_res.status == 201
